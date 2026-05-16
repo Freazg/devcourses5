@@ -1,0 +1,42 @@
+version: '3.9'
+
+services:
+  api:
+    build: .
+    container_name: devcourses-lab5-api
+    ports:
+      - "3005:3005"
+    environment:
+      NODE_ENV:      production
+      PORT:          3005
+      CACHE_DRIVER:  redis
+      REDIS_URL:     redis://redis:6379
+      JWT_SECRET:    ${JWT_SECRET:-devcourses_secret_2026}
+      JWT_EXPIRES_IN: 1h
+    depends_on:
+      redis:
+        condition: service_healthy
+    restart: unless-stopped
+    networks: [devcourses]
+
+  redis:
+    image: redis:7-alpine
+    container_name: devcourses-lab5-redis
+    ports:
+      - "6379:6379"
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 3s
+      retries: 5
+    restart: unless-stopped
+    networks: [devcourses]
+    volumes:
+      - redis-data:/data
+
+volumes:
+  redis-data:
+
+networks:
+  devcourses:
+    driver: bridge
