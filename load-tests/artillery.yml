@@ -1,0 +1,44 @@
+config:
+  target: 'http://localhost:3005'
+  phases:
+    - duration: 30
+      arrivalRate: 10
+      name: "Warm-up (10 RPS / 30s)"
+    - duration: 60
+      arrivalRate: 50
+      name: "Sustained load (50 RPS / 60s)"
+    - duration: 30
+      arrivalRate: 100
+      name: "Peak load (100 RPS / 30s)"
+  defaults:
+    headers:
+      Content-Type: 'application/json'
+
+scenarios:
+  - name: "Browse products (cached)"
+    weight: 7
+    flow:
+      - get:
+          url: "/products"
+      - get:
+          url: "/products/1"
+      - get:
+          url: "/products?category=laptop"
+
+  - name: "Authentication flow"
+    weight: 2
+    flow:
+      - post:
+          url: "/auth/login"
+          json:
+            email: "admin@devcourses.ua"
+            password: "Admin123!"
+          capture:
+            - json: "$.token"
+              as: "token"
+
+  - name: "Analytics check"
+    weight: 1
+    flow:
+      - get:
+          url: "/analytics/stats"
